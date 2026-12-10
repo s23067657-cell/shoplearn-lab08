@@ -1,39 +1,42 @@
 # Design notes
 
-<!-- STUDENT: replace -->
-
-Replace the guidance below with your own text and **delete the line above**; a file that still carries it counts
-as not written. Short and specific beats long. Every number must be one your own program printed.
-
 ## 1. What the program remembers, and what it recomputes
 
-A table with one row per piece of information the program needs to continue or to answer `evaluate`:
-
-| Information | Saved in the checkpoint, or recomputed? | Why |
+| Information | Saved or recomputed | Why |
 |---|---|---|
-| | | |
+| Q table, visit counts | saved | the learned values and the step-size schedule depend on them |
+| Agent and demand RNG states | saved | the next random draws must be the same |
+| Stock, day of episode | saved | training may stop in the middle of an episode |
+| Settings, total days | saved | needed to check a resume and to report |
+| Mask, shop parameters | recomputed | follow from the fee |
+| Score, optimum, policy | recomputed | follow from Q and the shop |
 
-Then: your program is deterministic, so you could save only the fee, the seed and the number of days and replay
-them. Why do you not? What would replaying cost, and what would break it?
+Replaying from fee, seed and days would cost time proportional to all earlier days, and any change
+in the learner code or NumPy's random stream would silently give a different table.
 
 ## 2. Tools and storage
 
-For each of these: what you chose, one alternative you considered, and why you chose as you did.
-
-- Checkpoint format
-- Command line library
-- Test tool
-- Dependency pinning
-- CI
+| Item | Choice | Alternative | Why |
+|---|---|---|---|
+| Checkpoint | JSON with version and SHA-256 | pickle | readable, loading runs no code, damage is detected |
+| Command line | argparse | click | standard library, enough for three commands |
+| Tests | pytest | unittest | parametrised cases are short |
+| Pinning | requirements.txt with `==` | uv | works with plain pip |
+| CI | GitHub Actions | GitLab CI | built into the repository host |
 
 ## 3. Failure behaviour
 
-| Failure | What the program does | Which test covers it |
+| Failure | What happens | Test |
 |---|---|---|
-| | | |
+| Missing checkpoint | message, non-zero exit | test_missing_and_mismatch_write_nothing |
+| Truncated, altered or unknown version | message, non-zero exit | test_bad_checkpoint |
+| Settings mismatch | message, nothing written | test_missing_and_mismatch_write_nothing |
+| Argument out of range | message, exit 2 | test_bad_argument |
 
-Name one failure your program does **not** handle, and what handling it would take.
+Not handled: two runs writing the same file at once; the last one wins. A lock file would fix it.
 
 ## 4. AI-use declaration
 
-Which AI tools you used, for what, and which parts of the repository they produced. If you used none, say so.
+I used Claude (Anthropic). It produced drafts of all files in this repository except the supplied
+`lab08_core.py`: the package (including the three learner functions), tests, CI workflow,
+requirements, README and this document.
